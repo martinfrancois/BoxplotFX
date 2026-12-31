@@ -48,6 +48,26 @@ public class BoxPlotTest {
     }
 
     @Test
+    public void clearingDataResetsStatisticsAndOutliers() {
+        for (double num : array) {
+            map.put(new Object(), num);
+        }
+        boxPlot = new BoxPlot<>(map);
+        assertEquals(2, boxPlot.getOutliers().size());
+
+        map.clear();
+
+        assertTrue(boxPlot.getOutliers().isEmpty());
+        assertEquals("min", 0, boxPlot.getMin(), MARGIN_OF_ERROR);
+        assertEquals("lowerWhisker", 0, boxPlot.getLowerWhisker(), MARGIN_OF_ERROR);
+        assertEquals("q1", 0, boxPlot.getQ1(), MARGIN_OF_ERROR);
+        assertEquals("median", 0, boxPlot.getMedian(), MARGIN_OF_ERROR);
+        assertEquals("q3", 0, boxPlot.getQ3(), MARGIN_OF_ERROR);
+        assertEquals("upperWhisker", 0, boxPlot.getUpperWhisker(), MARGIN_OF_ERROR);
+        assertEquals("max", 0, boxPlot.getMax(), MARGIN_OF_ERROR);
+    }
+
+    @Test
     public void testCalculatePerformance() {
         // setup csvparser
         RowListProcessor rowProcessor = new RowListProcessor();
