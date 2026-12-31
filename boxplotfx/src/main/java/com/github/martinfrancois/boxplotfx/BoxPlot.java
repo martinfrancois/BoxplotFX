@@ -37,7 +37,7 @@ public class BoxPlot<T> {
     }
 
     private void calculate(ObservableMap<T, Double> data) {
-        if (data.size() != 0) {
+        if (!data.isEmpty()) {
             // convert into collection of values
             Collection<Double> values = data.values();
 
@@ -61,6 +61,15 @@ public class BoxPlot<T> {
                     .distinct()
                     .filter(entry -> entry.getValue() > getUpperWhisker() || entry.getValue() < getLowerWhisker())
                     .forEach(entry -> outliers.put(entry.getKey(), entry.getValue()));
+        } else {
+            setMin(0);
+            setLowerWhisker(0);
+            setQ1(0);
+            setMedian(0);
+            setQ3(0);
+            setUpperWhisker(0);
+            setMax(0);
+            outliers.clear();
         }
     }
 
