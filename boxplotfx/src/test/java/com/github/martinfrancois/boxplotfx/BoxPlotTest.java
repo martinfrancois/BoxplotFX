@@ -10,6 +10,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -65,6 +66,75 @@ public class BoxPlotTest {
         assertEquals("q3", 0, boxPlot.getQ3(), MARGIN_OF_ERROR);
         assertEquals("upperWhisker", 0, boxPlot.getUpperWhisker(), MARGIN_OF_ERROR);
         assertEquals("max", 0, boxPlot.getMax(), MARGIN_OF_ERROR);
+    }
+
+    @Test
+    public void recalculatesStatisticsAndOutliersOnMapChanges() {
+        for (int i = 1; i <= 4; i++) {
+            map.put(i, (double) i);
+        }
+        boxPlot = new BoxPlot<>(map);
+        assertStatistics(1, 1.75, 2.5, 3.25, 4, -0.5, 5.5);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+
+        map.put("sample", 100d);
+        assertStatistics(1, 2, 3, 4, 100, -1, 7);
+        assertEquals(Collections.singletonMap("sample", 100d), boxPlot.getOutliers());
+
+        map.put("sample", 2.5);
+        assertStatistics(1, 2, 2.5, 3, 4, 0.5, 4.5);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+
+        map.put("sample", -100d);
+        assertStatistics(-100, 1, 2, 3, 4, -2, 6);
+        assertEquals(Collections.singletonMap("sample", -100d), boxPlot.getOutliers());
+
+        map.remove("sample");
+        assertStatistics(1, 1.75, 2.5, 3.25, 4, -0.5, 5.5);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+    }
+
+    @Test
+    public void singleValueAndEqualValuesHaveZeroSpread() {
+        map.put("a", 7d);
+        boxPlot = new BoxPlot<>(map);
+        assertStatistics(7, 7, 7, 7, 7, 7, 7);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+
+        map.put("b", 7d);
+        map.put("c", 7d);
+        assertStatistics(7, 7, 7, 7, 7, 7, 7);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+    }
+
+    @Test
+    public void interpolatesQuartilesBetweenTwoValues() {
+        map.put("a", 10d);
+        map.put("b", 2d);
+        boxPlot = new BoxPlot<>(map);
+        assertStatistics(2, 4, 6, 8, 10, -2, 14);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+    }
+
+    @Test
+    public void allNegativeValuesKeepANegativeMaximum() {
+        for (int i = 1; i <= 5; i++) {
+            map.put(i, (double) -i);
+        }
+        boxPlot = new BoxPlot<>(map);
+        assertStatistics(-5, -4, -3, -2, -1, -7, 1);
+        assertTrue(boxPlot.getOutliers().isEmpty());
+    }
+
+    private void assertStatistics(double min, double q1, double median, double q3, double max,
+                                  double lowerWhisker, double upperWhisker) {
+        assertEquals("min", min, boxPlot.getMin(), MARGIN_OF_ERROR);
+        assertEquals("q1", q1, boxPlot.getQ1(), MARGIN_OF_ERROR);
+        assertEquals("median", median, boxPlot.getMedian(), MARGIN_OF_ERROR);
+        assertEquals("q3", q3, boxPlot.getQ3(), MARGIN_OF_ERROR);
+        assertEquals("max", max, boxPlot.getMax(), MARGIN_OF_ERROR);
+        assertEquals("lowerWhisker", lowerWhisker, boxPlot.getLowerWhisker(), MARGIN_OF_ERROR);
+        assertEquals("upperWhisker", upperWhisker, boxPlot.getUpperWhisker(), MARGIN_OF_ERROR);
     }
 
     @Test
