@@ -254,6 +254,14 @@ public class BoxPlotSkin<T> extends SkinBase<BoxPlotControl> {
 
     }
 
+    static double widthFactor(double width, double span) {
+        if (span <= 0.0 || !Double.isFinite(span)) {
+            return 0.0;
+        }
+        double factor = width / span;
+        return Double.isFinite(factor) ? factor : 0.0;
+    }
+
     private void setupBindings() {
         width.bind(drawingPane.widthProperty());
         height.bind(drawingPane.heightProperty());
@@ -272,12 +280,10 @@ public class BoxPlotSkin<T> extends SkinBase<BoxPlotControl> {
         widthFactor.bind(
                 Bindings.createDoubleBinding(
                         () -> {
-                            if (boxPlot.getMax() > boxPlot.getUpperWhisker()) {
-                                scaleRight.setVisible(false);
-                                return width.get() / (boxPlot.getMax() - offset.get());
-                            }
-                            scaleRight.setVisible(true);
-                            return width.get() / (boxPlot.getUpperWhisker() - offset.get());
+                            boolean hasRightOutlier = boxPlot.getMax() > boxPlot.getUpperWhisker();
+                            scaleRight.setVisible(!hasRightOutlier);
+                            double upperBound = hasRightOutlier ? boxPlot.getMax() : boxPlot.getUpperWhisker();
+                            return widthFactor(width.get(), upperBound - offset.get());
                         }, boxPlot.maxProperty(), boxPlot.upperWhiskerProperty(), width, offset
                 )
         );
